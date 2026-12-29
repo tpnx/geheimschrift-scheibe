@@ -10,6 +10,8 @@ Web-App, die Wörter mit einer drehbaren Buchstabenscheibe (Cäsar-Verschlüssel
 
 Beispiel mit A → H: `D` wird zu `K`, `HALLO` wird zu `OHSSV`.
 
+„Bildschirm anlassen“ verhindert, dass sich das Display abschaltet, solange die Seite offen ist.
+
 Über „Richtung“ lässt sich auch von Blau nach Rot zurückwandeln.
 Ä, Ö, Ü und ß werden zu AE, OE, UE und SS. Zahlen und Satzzeichen bleiben unverändert.
 

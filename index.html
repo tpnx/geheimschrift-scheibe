@@ -36,6 +36,9 @@
   #ergebnis.leer { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--grau); }
   .knopf { min-height: 46px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--blau); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .knopf:disabled { opacity: .4; cursor: default; }
+  #wach { display: block; margin: 16px auto 0; min-height: 46px; padding: 0 18px; border: 2px solid var(--blau); border-radius: 23px; background: transparent; color: var(--blau); font: inherit; cursor: pointer; }
+  #wach[aria-pressed=true] { background: var(--blau); color: #fff; }
+  #wach[hidden] { display: none; }
   :focus-visible { outline: 3px solid #3478d4; outline-offset: 2px; }
   .hinweis { color: var(--grau); font-size: .9rem; margin: 6px 0 0; }
   @media (prefers-reduced-motion: no-preference) { .weich { transition: transform .3s ease-out; } }
@@ -60,6 +63,8 @@
         <button class="dreh" id="plus" type="button" aria-label="Einen Buchstaben weiter">+</button>
       </div>
       <p class="hinweis" style="text-align:center">Buchstaben antippen oder am Ring drehen.</p>
+      <button id="wach" type="button" aria-pressed="false" hidden>Bildschirm anlassen</button>
+      <p class="hinweis" id="wachHinweis" role="status" style="text-align:center"></p>
     </section>
 
     <details>
@@ -167,6 +172,37 @@ $("kopieren").onclick = async () => {
   catch { k.textContent = "Bitte von Hand kopieren"; }
   setTimeout(() => k.textContent = "Kopieren", 1500);
 };
+
+// Bildschirm anlassen: Der Browser gibt die Sperre beim Wegwechseln frei, deshalb danach neu anfordern.
+let wachGewuenscht = false, sperre = null;
+async function wachHalten() {
+  if (!wachGewuenscht || (sperre && !sperre.released) || document.visibilityState !== "visible") return;
+  try {
+    const neu = await navigator.wakeLock.request("screen");
+    if (!wachGewuenscht) return neu.release();
+    sperre = neu;
+    $("wachHinweis").textContent = "";
+  } catch {
+    wachGewuenscht = false;
+    $("wachHinweis").textContent = "Das Gerät erlaubt das gerade nicht. Ist der Stromsparmodus an?";
+  }
+  wachZeigen();
+}
+function wachZeigen() {
+  $("wach").setAttribute("aria-pressed", wachGewuenscht);
+  $("wach").textContent = wachGewuenscht ? "Bildschirm bleibt an" : "Bildschirm anlassen";
+}
+if ("wakeLock" in navigator) {
+  $("wach").hidden = false;
+  $("wach").onclick = () => {
+    wachGewuenscht = !wachGewuenscht;
+    $("wachHinweis").textContent = "";
+    wachZeigen();
+    if (wachGewuenscht) wachHalten();
+    else if (sperre) { sperre.release(); sperre = null; }
+  };
+  document.addEventListener("visibilitychange", wachHalten);
+}
 
 zeigen();
 </script>
