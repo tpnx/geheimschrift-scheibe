@@ -12,7 +12,7 @@
   h1 { font-size: clamp(1.4rem, 6.4vw, 2.4rem); line-height: 1.1; margin: 0 0 20px; text-transform: uppercase; }
   .spalten { display: grid; gap: 28px; }
   .spalten > * { min-width: 0; }
-  @media (min-width: 760px) { .spalten { grid-template-columns: 1fr 1fr; align-items: start; } }
+  @media (min-width: 760px) { .spalten:has(details[open]) { grid-template-columns: 1fr 1fr; align-items: start; } }
   svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   svg:active { cursor: grabbing; }
   svg text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--blau); }
@@ -22,6 +22,11 @@
   #rot { border: 3px solid var(--rot); }
   #blau { border: 3px solid var(--blau); }
   .dreh { border: 0; background: transparent; font-size: 1.6rem; }
+  summary { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 50px; max-width: 420px; margin: 0 auto; border: 2px solid var(--blau); border-radius: 6px; font-weight: 700; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 1.4rem; line-height: 1; }
+  details[open] summary { margin-bottom: 20px; max-width: none; }
+  details[open] summary::after { content: "−"; }
   label, .titel { display: block; font-weight: 700; margin-bottom: 6px; }
   textarea { width: 100%; min-height: 92px; padding: 12px; font: inherit; font-size: 1.2rem; border: 2px solid var(--blau); border-radius: 6px; background: #fff; color: inherit; resize: vertical; }
   fieldset { border: 0; padding: 0; margin: 18px 0; }
@@ -57,7 +62,8 @@
       <p class="hinweis" style="text-align:center">Buchstaben antippen oder am Ring drehen.</p>
     </section>
 
-    <section aria-label="Text umwandeln">
+    <details>
+      <summary>Wörter eintippen</summary>
       <label for="eingabe">Deine Wörter</label>
       <textarea id="eingabe" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Hier eintippen"></textarea>
       <p class="hinweis">Ä, Ö, Ü und ß werden zu AE, OE, UE und SS.</p>
@@ -69,7 +75,7 @@
       <div class="titel">Ergebnis</div>
       <div id="ergebnis" aria-live="polite"></div>
       <button class="knopf" id="kopieren" type="button">Kopieren</button>
-    </section>
+    </details>
   </div>
 </main>
 

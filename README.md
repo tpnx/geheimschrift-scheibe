@@ -5,7 +5,7 @@ Web-App, die Wörter mit einer drehbaren Buchstabenscheibe (Cäsar-Verschlüssel
 ## Benutzung
 
 1. Schlüssel einstellen, z. B. **A → H** (roter Buchstabe → blauer Buchstabe).
-2. Wörter eintippen.
+2. Buchstaben selbst an der Scheibe ablesen, oder „Wörter eintippen“ aufklappen und die App umwandeln lassen.
 3. Ergebnis ablesen oder kopieren.
 
 Beispiel mit A → H: `D` wird zu `K`, `HALLO` wird zu `OHSSV`.
