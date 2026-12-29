@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geheimschrift-Scheibe</title>
+<style>
+  :root { --rot: #c4202e; --blau: #171b34; --papier: #f1f1ee; --grau: #5b5e6b; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papier); color: var(--blau); font: 17px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: clamp(1.4rem, 6.4vw, 2.4rem); line-height: 1.1; margin: 0 0 20px; text-transform: uppercase; }
+  .spalten { display: grid; gap: 28px; }
+  .spalten > * { min-width: 0; }
+  @media (min-width: 760px) { .spalten { grid-template-columns: 1fr 1fr; align-items: start; } }
+  svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  svg:active { cursor: grabbing; }
+  svg text { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--blau); }
+  .schluessel { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; font-size: 1.5rem; }
+  select, .dreh { height: 52px; min-width: 52px; border-radius: 50%; background: #fff; font: 600 1.3rem inherit; font-family: inherit; color: var(--blau); text-align: center; text-align-last: center; cursor: pointer; padding: 0; }
+  select { appearance: none; -webkit-appearance: none; width: 56px; height: 56px; font-size: 1.4rem; }
+  #rot { border: 3px solid var(--rot); }
+  #blau { border: 3px solid var(--blau); }
+  .dreh { border: 0; background: transparent; font-size: 1.6rem; }
+  label, .titel { display: block; font-weight: 700; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 92px; padding: 12px; font: inherit; font-size: 1.2rem; border: 2px solid var(--blau); border-radius: 6px; background: #fff; color: inherit; resize: vertical; }
+  fieldset { border: 0; padding: 0; margin: 18px 0; }
+  fieldset label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; font-weight: 400; cursor: pointer; }
+  input[type=radio] { width: 20px; height: 20px; accent-color: var(--rot); }
+  #ergebnis { min-height: 56px; font-size: 1.7rem; font-weight: 700; letter-spacing: .06em; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #ergebnis.leer { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--grau); }
+  .knopf { min-height: 46px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--blau); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .knopf:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 3px solid #3478d4; outline-offset: 2px; }
+  .hinweis { color: var(--grau); font-size: .9rem; margin: 6px 0 0; }
+  @media (prefers-reduced-motion: no-preference) { .weich { transition: transform .3s ease-out; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Die Geheimschrift-Scheibe</h1>
+  <div class="spalten">
+    <section aria-label="Schlüssel einstellen">
+      <svg id="scheibe" viewBox="-200 -200 400 400" aria-hidden="true">
+        <g id="aussen" class="weich"></g>
+        <g id="innen"></g>
+        <path d="M-9 92 H9 L0 104 Z" fill="#c07a26"/>
+        <circle r="5" fill="#c07a26"/>
+      </svg>
+      <div class="schluessel">
+        <button class="dreh" id="minus" type="button" aria-label="Einen Buchstaben zurück">−</button>
+        <select id="rot" aria-label="Roter Buchstabe"></select>
+        <span aria-hidden="true">→</span>
+        <select id="blau" aria-label="Blauer Buchstabe"></select>
+        <button class="dreh" id="plus" type="button" aria-label="Einen Buchstaben weiter">+</button>
+      </div>
+      <p class="hinweis" style="text-align:center">Buchstaben antippen oder am Ring drehen.</p>
+    </section>
+
+    <section aria-label="Text umwandeln">
+      <label for="eingabe">Deine Wörter</label>
+      <textarea id="eingabe" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Hier eintippen"></textarea>
+      <p class="hinweis">Ä, Ö, Ü und ß werden zu AE, OE, UE und SS.</p>
+      <fieldset>
+        <legend class="titel">Richtung</legend>
+        <label><input type="radio" name="richtung" value="1" checked> Rot → Blau (wie im Rätsel)</label>
+        <label><input type="radio" name="richtung" value="-1"> Blau → Rot (zurück)</label>
+      </fieldset>
+      <div class="titel">Ergebnis</div>
+      <div id="ergebnis" aria-live="polite"></div>
+      <button class="knopf" id="kopieren" type="button">Kopieren</button>
+    </section>
+  </div>
+</main>
+
+<script>
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const SCHRITT = 360 / 26;
+const $ = id => document.getElementById(id);
+const mod = n => ((n % 26) + 26) % 26;
+
+function umwandeln(text, verschiebung) {
+  return text
+    .normalize("NFC")
+    .toUpperCase()
+    .replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/ẞ/g, "SS")
+    .replace(/[A-Z]/g, b => ABC[mod(ABC.indexOf(b) + verschiebung)]);
+}
+
+// drehung zählt Buchstaben fortlaufend, damit der Ring immer den kurzen Weg nimmt.
+let drehung = 7;
+
+function ring(ziel, rInnen, rAussen, farbe, groesse) {
+  const winkel = SCHRITT / 2 * Math.PI / 180, s = Math.sin(winkel), c = Math.cos(winkel);
+  ziel.innerHTML = [...ABC].map((b, i) => `<g transform="rotate(${-i * SCHRITT})">
+    <path d="M${-rInnen * s} ${rInnen * c} L${-rAussen * s} ${rAussen * c} A${rAussen} ${rAussen} 0 0 0 ${rAussen * s} ${rAussen * c} L${rInnen * s} ${rInnen * c} A${rInnen} ${rInnen} 0 0 1 ${-rInnen * s} ${rInnen * c}Z"
+      fill="#fff" stroke="${farbe}" stroke-width="5"/>
+    <text y="${(rInnen + rAussen) / 2}" font-size="${groesse}">${b}</text></g>`).join("");
+}
+
+function zeigen() {
+  $("aussen").style.transform = `rotate(${drehung * SCHRITT}deg)`;
+  $("blau").value = mod(+$("rot").value + Math.round(drehung));
+  const richtung = +document.querySelector("[name=richtung]:checked").value;
+  const text = umwandeln($("eingabe").value, richtung * mod(Math.round(drehung)));
+  const leer = !text.trim();
+  $("ergebnis").textContent = leer ? "Hier erscheint das umgewandelte Wort." : text;
+  $("ergebnis").classList.toggle("leer", leer);
+  $("kopieren").disabled = leer;
+}
+
+function drehenZu(ziel) {
+  let weg = mod(ziel - drehung);
+  if (weg > 13) weg -= 26;
+  drehung += weg;
+  zeigen();
+}
+
+ring($("aussen"), 146, 194, "#171b34", 20);
+ring($("innen"), 109, 140, "#c4202e", 14);
+for (const id of ["rot", "blau"]) $(id).innerHTML = [...ABC].map((b, i) => `<option value="${i}">${b}</option>`).join("");
+
+let blauGewaehlt = 7;
+$("rot").addEventListener("change", () => drehenZu(blauGewaehlt - $("rot").value));
+$("blau").addEventListener("change", () => { blauGewaehlt = +$("blau").value; drehenZu(blauGewaehlt - $("rot").value); });
+const schritt = n => { drehung += n; zeigen(); blauGewaehlt = +$("blau").value; };
+$("minus").onclick = () => schritt(-1);
+$("plus").onclick = () => schritt(1);
+$("eingabe").oninput = zeigen;
+document.querySelectorAll("[name=richtung]").forEach(r => r.onchange = zeigen);
+
+const svg = $("scheibe");
+let letzter = null;
+const winkelVon = e => {
+  const r = svg.getBoundingClientRect();
+  return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI;
+};
+svg.onpointerdown = e => { letzter = winkelVon(e); svg.setPointerCapture(e.pointerId); $("aussen").classList.remove("weich"); };
+svg.onpointermove = e => {
+  if (letzter === null) return;
+  const w = winkelVon(e);
+  let d = w - letzter;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  letzter = w;
+  drehung += d / SCHRITT;
+  zeigen();
+};
+svg.onpointerup = svg.onpointercancel = () => {
+  if (letzter === null) return;
+  letzter = null;
+  $("aussen").classList.add("weich");
+  drehung = Math.round(drehung);
+  zeigen();
+  blauGewaehlt = +$("blau").value;
+};
+
+$("kopieren").onclick = async () => {
+  const k = $("kopieren");
+  try { await navigator.clipboard.writeText($("ergebnis").textContent); k.textContent = "Kopiert"; }
+  catch { k.textContent = "Bitte von Hand kopieren"; }
+  setTimeout(() => k.textContent = "Kopieren", 1500);
+};
+
+zeigen();
+</script>
+</body>
+</html>
